@@ -26,9 +26,9 @@ function formFrom(entries, pathologies) {
 }
 
 /** prestratify(text, context) → items. Devuelve métricas globales y por caso. */
-export function evaluate(prestratify, {useContext = true} = {}) {
+export function evaluate(prestratify, {useContext = true, cases = GOLD_CASES} = {}) {
   const totals = {tp: 0, fn: 0, fp: 0, correct: 0, conservative: 0, polarity: 0, negation: 0, unsafeFirm: 0, assignment: 0, scoring: 0, priority: 0, goldFirm: 0};
-  const cases = GOLD_CASES.map(c => {
+  const caseResults = cases.map(c => {
     const items = prestratify(c.text, useContext ? {pathologies: c.pathologies} : undefined);
     const errors = [];
     const golds = [], exts = [];
@@ -64,5 +64,5 @@ export function evaluate(prestratify, {useContext = true} = {}) {
     return {id: c.id, title: c.title, errors, goldScore: goldResult.total, extScore: extResult.total, goldPriority: goldResult.finalPriority, extPriority: extResult.finalPriority, scoreErrors};
   });
   const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : null;
-  return {cases, totals, sensitivity: pct(totals.tp, totals.tp + totals.fn), ppv: pct(totals.tp, totals.tp + totals.fp), firmAccuracy: pct(totals.correct, totals.goldFirm)};
+  return {cases: caseResults, totals, sensitivity: pct(totals.tp, totals.tp + totals.fn), ppv: pct(totals.tp, totals.tp + totals.fp), firmAccuracy: pct(totals.correct, totals.goldFirm)};
 }
