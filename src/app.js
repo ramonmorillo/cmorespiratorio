@@ -1,5 +1,6 @@
 import {VARIABLES,DIMENSIONS,PATHOLOGIES,PERIODICITY,INTERVENTION_STATUSES,calculate,actionCatalog,exportCase,importCase,toCSV,normalizeCase,finalizeCase,validateClinicalValue,overrideIsValid,parseMeasure,AGE_RANGE,BMI_RANGE,VERSION,SOURCE_URL} from './clinical.js';
-import {analyzeText} from './extractor.js';
+import {mountExtractorPanel} from './cmo-ds/cmo-extractor-panel.js';
+import {adapter,withCase,detectPathologies} from './extractor-v3/adapter.js';
 import {allCases,saveCase,deleteCase,clearCases,saveDraft,loadDraft,clearDraft} from './storage.js';
 import {buildWorkflowState} from './workflow.js';
 import {buildReport,reportToText,PRIORITY_LABELS} from './report.js';
@@ -135,7 +136,7 @@ function renderReport(r){
 }
 
 function goToStage(stage,scroll=true){currentStage=Number(stage);document.querySelectorAll('.stage').forEach(s=>s.classList.toggle('active',Number(s.dataset.stage)===currentStage));document.querySelectorAll('[data-go]').forEach(b=>{const n=Number(b.dataset.go);b.classList.toggle('active',n===currentStage);b.closest('li').classList.toggle('complete',n<currentStage);if(n===currentStage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});if(scroll)window.scrollTo({top:0,behavior:'smooth'});announce(`Paso ${currentStage} de 7`);if(dirty)saveDraft(form,currentStage)}
-function begin(mode){if(!validateIdentity())return;form.entryMode=mode;if(mode==='manual')goToStage(2);else{$('#assistantPanel').hidden=false;$('#assistantPanel').scrollIntoView({behavior:'smooth'});$('#clinicalText').focus()}}
+function begin(mode){if(!validateIdentity())return;form.entryMode=mode;if(mode==='manual')goToStage(2);else{$('#assistantPanel').hidden=false;$('#assistantPanel').scrollIntoView({behavior:'smooth'});$('#extractorPanel .cmo-xp__text')?.focus()}}
 $('#startManual').onclick=()=>begin('manual');
 $('#startAssisted').onclick=()=>begin('assisted');
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goToStage(b.dataset.go));
@@ -144,71 +145,27 @@ document.querySelectorAll('[data-next]').forEach(b=>b.onclick=()=>{if(Number(b.d
 ['pseudo','hospital','pharmacist','nextReview','planNotes'].forEach(id=>$('#'+id).oninput=()=>{markDirty();update()});
 ['overridePriority','overrideJustification','overrideMotive'].forEach(id=>$('#'+id).oninput=()=>{markOutdated();update()});
 
-// ---- Análisis asistido: tabla de revisión profesional de las 22 variables ----
-const STATUS_INFO={detectado:['Propuesta: criterio presente','st-yes'],ausencia_explicita:['Propuesta: criterio ausente','st-no'],dudoso:['Requiere revisión','st-review'],contradictorio:['Contradictorio: revisar','st-conflict'],no_atribuible:['No atribuible al paciente (familiar)','st-review'],no_mencionado:['Sin información en el texto','st-none']};
-const FIRM_STATUS=new Set(['detectado','ausencia_explicita']);
-let review=null; // {items, pathologies, decisions:{variableId:'confirmed'|'edited'|'rejected'}} — solo en memoria; el texto no se guarda
-const optionsFor=v=>v.type==='age'?[['adult','Aplicar edad registrada'],['pediatric','Edad pediátrica: derivar']]:v.type==='bmi'?[['set','Aplicar IMC registrado']]:v.type==='goals'?[['yes','Sí, alcanzados'],['no','No alcanzados / inicio reciente']]:[['yes','Sí'],['no','No']];
-const proposalValue=x=>x.proposal==='set_age'?'adult':x.proposal==='set_bmi'?'set':x.proposal==='pending'?'':x.proposal;
-const optionLabel=(v,val)=>optionsFor(v).find(o=>o[0]===val)?.[1]||'—';
-function formValueLabel(v){const val=form.values?.[v.id];if(!val||val==='pending')return '';if(v.type==='age')return form.age?`${form.age} años`:optionLabel(v,val);if(v.type==='bmi')return form.bmi?`IMC ${String(form.bmi).replace('.',',')}`:optionLabel(v,val);return optionLabel(v,val)}
-function findingText(x){return x.finding||(x.value!==null&&x.value!==undefined?String(x.value).replace('.',','):'')}
-
-$('#extract').onclick=()=>{
-  const text=$('#clinicalText').value;
-  if(!text.trim()){toast('Pegue un texto clínico seudonimizado antes de analizar.',true);$('#clinicalText').focus();return}
-  const analysis=analyzeText(text,{pathologies:form.pathologies});
-  $('#clinicalText').value=''; // el texto no se conserva
-  review={items:analysis.items,pathologies:analysis.pathologies,decisions:{}};
-  renderReview();
-  $('#continueAssisted').hidden=false;
-};
-function reviewCounts(){const items=review.items,d=review.decisions;return{confirmed:items.filter(x=>d[x.variableId]==='confirmed'||d[x.variableId]==='edited').length,rejected:items.filter(x=>d[x.variableId]==='rejected').length,pending:items.filter(x=>!d[x.variableId]&&x.status!=='no_mencionado').length,none:items.filter(x=>!d[x.variableId]&&x.status==='no_mencionado').length,firm:items.filter(x=>FIRM_STATUS.has(x.status)).length,toReview:items.filter(x=>['dudoso','contradictorio','no_atribuible'].includes(x.status)).length,identified:items.filter(x=>x.status!=='no_mencionado').length}}
-function bulkEligible(){return review.items.filter(x=>{const v=variableById(x.variableId),sel=document.querySelector(`[data-review-value="${x.variableId}"]`),current=form.values?.[x.variableId];return FIRM_STATUS.has(x.status)&&!review.decisions[x.variableId]&&sel&&sel.value===proposalValue(x)&&(!current||current==='pending'||current===proposalValue(x))&&!(v.type==='bmi'&&x.value==null)})}
-function renderReview(){
-  const c=reviewCounts();
-  $('#extractSummary').hidden=false;
-  $('#extractSummary').innerHTML=`<div><strong>Información identificada en ${c.identified} de ${VARIABLES.length} variables</strong>: ${c.firm} propuestas explícitas y ${c.toReview} que requieren revisión (dudosas, contradictorias o no atribuibles). ${VARIABLES.length-c.identified} sin información en el texto: permanecen pendientes.<br><small>Estas cifras describen lo encontrado en el texto, no la exactitud clínica de la extracción. El texto pegado se ha borrado.</small></div><div class="review-counters" aria-live="polite"><span>Confirmadas <b>${c.confirmed}</b></span><span>Pendientes de revisión <b>${c.pending}</b></span><span>Descartadas <b>${c.rejected}</b></span><span>Sin información <b>${c.none}</b></span></div>`;
-  const newPath=review.pathologies.filter(p=>!(form.pathologies||[]).includes(p));
-  const pathHtml=review.pathologies.length?`<p class="help">Patologías respiratorias mencionadas: <strong>${escapeHtml(review.pathologies.map(p=>PATHOLOGIES.find(x=>x[0]===p)?.[1]).join('; '))}</strong>.${newPath.length?` <button type="button" class="secondary" id="addPathologies">Añadir a las patologías del paciente</button>`:' Ya registradas.'}</p>`:'';
-  $('#extractResults').innerHTML=pathHtml+Object.entries(DIMENSIONS).map(([dim,d])=>`<div class="table-wrap review-wrap"><table class="review-table"><caption>${escapeHtml(d.label)}</caption><thead><tr><th scope="col">Variable CMO</th><th scope="col">Dato identificado</th><th scope="col">Propuesta</th><th scope="col">Evidencia textual</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead><tbody>${review.items.filter(x=>variableById(x.variableId).dim===dim).map(reviewRow).join('')}</tbody></table></div>`).join('')
-    +`<div class="bulk-confirm"><label class="inline-check"><input type="checkbox" id="bulkReviewed"> He revisado la evidencia de las propuestas explícitas</label><button type="button" id="bulkConfirm" class="primary" disabled>Confirmar propuestas explícitas revisadas</button><p class="help">Solo incorpora propuestas explícitas sin modificar y sin conflicto con datos ya registrados. Las dudosas, contradictorias o sin información nunca se incorporan automáticamente.</p></div>`;
-  wireReview();
+// ---- Análisis asistido: panel común del DS (el profesional decide cada propuesta) ----
+const NUM_RANGE={age:{min:0,max:AGE_RANGE.max,step:'any'},bmi:{min:BMI_RANGE.min,max:BMI_RANGE.max,step:'any'}};
+const pathBox=$('#pathologySuggestion');
+let suggestedPathologies=[];
+function renderPathologies(){
+  const newPath=suggestedPathologies.filter(p=>!(form.pathologies||[]).includes(p));
+  pathBox.hidden=!suggestedPathologies.length;
+  pathBox.innerHTML=suggestedPathologies.length?`<p class="help">Patologías respiratorias mencionadas: <strong>${escapeHtml(suggestedPathologies.map(p=>PATHOLOGIES.find(x=>x[0]===p)?.[1]).join('; '))}</strong>.${newPath.length?' <button type="button" class="secondary" id="addPathologies">Añadir a las patologías del paciente</button>':' Ya registradas.'}</p>`:'';
+  $('#addPathologies')?.addEventListener('click',()=>{form.pathologies=[...new Set([...(form.pathologies||[]),...suggestedPathologies])];if(!form.mainPathology)form.mainPathology=form.pathologies[0];document.querySelectorAll('#pathologies input').forEach(i=>i.checked=form.pathologies.includes(i.value));renderMainPathology();markOutdated();update();renderPathologies();toast('Patologías añadidas. Revise la patología principal en Historia clínica.')});
 }
-function reviewRow(x){
-  const v=variableById(x.variableId),[label0,cls]=STATUS_INFO[x.status],label=(v.type==='age'||v.type==='bmi')&&x.status==='detectado'?'Propuesta: dato identificado':label0,decision=review.decisions[x.variableId],firm=FIRM_STATUS.has(x.status),pre=firm?proposalValue(x):'';
-  const current=formValueLabel(v),ev=x.evidence||[];
-  const evidence=ev.length?`<blockquote>${escapeHtml(ev[0].fragment||'—')}</blockquote>${ev.length>1?`<details><summary>${ev.length} evidencias</summary><ul>${ev.map(e=>`<li>${escapeHtml(e.fragment||'—')} <small>(${escapeHtml(e.rule)})</small></li>`).join('')}</ul></details>`:''}`:'<span class="muted">—</span>';
-  const decided=decision?`<span class="decision decision-${decision}">${decision==='rejected'?'Descartada':decision==='edited'?'Confirmada (modificada)':'Confirmada'}</span>${decision==='rejected'?` <button type="button" class="secondary" data-review-undo="${x.variableId}">Revisar de nuevo</button>`:''}`:`<button type="button" data-review-accept="${x.variableId}" aria-label="Confirmar ${escapeHtml(v.label)}">${current&&pre&&formValueLabel(v)!==''&&form.values[x.variableId]!==pre?'Sustituir':'Confirmar'}</button><button type="button" class="secondary" data-review-reject="${x.variableId}" aria-label="Descartar ${escapeHtml(v.label)}">Descartar</button>`;
-  return `<tr class="review-row ${cls}${decision?' is-decided':''}" data-row="${x.variableId}"><th scope="row" data-label="Variable CMO">${escapeHtml(v.label)}${current?`<small class="current-value">En formulario: ${escapeHtml(current)}</small>`:''}</th><td data-label="Dato identificado">${escapeHtml(findingText(x))||'<span class="muted">—</span>'}</td><td data-label="Propuesta"><select data-review-value="${x.variableId}" aria-label="Propuesta para ${escapeHtml(v.label)}"${decision?' disabled':''}><option value="">— Sin valor —</option>${optionsFor(v).map(([k,l])=>`<option value="${k}"${k===pre?' selected':''}>${escapeHtml(l)}</option>`).join('')}</select></td><td data-label="Evidencia textual" class="evidence">${evidence}</td><td data-label="Estado"><span class="status-badge ${cls}">${label}</span><small class="rule">${escapeHtml(x.rule)}</small></td><td data-label="Acción" class="review-actions">${decided}<span class="row-msg" aria-live="polite"></span></td></tr>`;
-}
-function wireReview(){
-  document.querySelectorAll('[data-review-accept]').forEach(b=>b.onclick=()=>acceptReview(b.dataset.reviewAccept,false));
-  document.querySelectorAll('[data-review-reject]').forEach(b=>b.onclick=()=>{review.decisions[b.dataset.reviewReject]='rejected';renderReview();focusRow(b.dataset.reviewReject)});
-  document.querySelectorAll('[data-review-undo]').forEach(b=>b.onclick=()=>{delete review.decisions[b.dataset.reviewUndo];renderReview();focusRow(b.dataset.reviewUndo)});
-  const box=$('#bulkReviewed'),btn=$('#bulkConfirm'),refresh=()=>{const n=bulkEligible().length;btn.disabled=!box.checked||!n;btn.textContent=`Confirmar ${n} propuesta${n===1?'':'s'} explícita${n===1?'':'s'} revisada${n===1?'':'s'}`};
-  box.onchange=refresh;document.querySelectorAll('[data-review-value]').forEach(s=>s.onchange=refresh);refresh();
-  btn.onclick=()=>{const list=bulkEligible();if(!box.checked||!list.length)return;let n=0;list.forEach(x=>{if(acceptReview(x.variableId,true))n++});renderReview();toast(`${n} propuesta(s) explícita(s) incorporadas. Revise las pendientes.`)};
-  $('#addPathologies')?.addEventListener('click',()=>{form.pathologies=[...new Set([...(form.pathologies||[]),...review.pathologies])];if(!form.mainPathology)form.mainPathology=form.pathologies[0];document.querySelectorAll('#pathologies input').forEach(i=>i.checked=form.pathologies.includes(i.value));renderMainPathology();markOutdated();update();renderReview();toast('Patologías añadidas. Revise la patología principal en Historia clínica.')});
-}
-function focusRow(id){document.querySelector(`[data-row="${id}"] select, [data-row="${id}"] button`)?.focus()}
-/** Incorpora al formulario la decisión profesional de una fila. Nunca sobrescribe sin confirmación explícita. */
-function acceptReview(id,bulk){
-  const x=review.items.find(i=>i.variableId===id),v=variableById(id),sel=document.querySelector(`[data-review-value="${id}"]`),row=document.querySelector(`[data-row="${id}"] .row-msg`);
-  const value=sel?.value;
-  if(!value){if(row)row.textContent='Seleccione un valor o descarte la fila.';sel?.focus();return false}
-  const current=form.values?.[id];
-  if(current&&current!=='pending'&&current!==value&&(bulk||!confirm(`${v.label}: el formulario ya tiene «${formValueLabel(v)}». ¿Sustituirlo por «${optionLabel(v,value)}»?`)))return false;
-  const measure=(v.type==='age'&&value==='adult')||(v.type==='bmi')?x.value:null;
-  if(v.type==='age'&&value==='adult'&&measure==null&&!form.age){if(row)row.textContent='No hay edad numérica: regístrela en Historia clínica.';return false}
-  const result=setClinicalVariable(id,value,measure);
-  if(!result.ok){if(row)row.textContent=result.message;return false}
-  const decision=value===proposalValue(x)&&FIRM_STATUS.has(x.status)?'confirmed':'edited';
-  review.decisions[id]=decision;
-  form.provenance={...form.provenance,[id]:{source:'extractor',decision,rule:x.rule,at:new Date().toISOString()}};
-  if(!bulk){renderReview();focusRow(id)}
-  return true;
-}
+const extractorPanel=mountExtractorPanel($('#extractorPanel'),{
+  adapter, uncertaintyAdapter:()=>withCase(form), extractOptions:text=>({pathologies:[...new Set([...(form.pathologies||[]),...detectPathologies(text)])]}), referenceDate:()=>new Date().toISOString().slice(0,10), ask,
+  dimensionLabels:Object.fromEntries(Object.entries(DIMENSIONS).map(([k,d])=>[k,d.label])),
+  optionsOf:id=>{const v=variableById(id);if(!v)return null;return NUM_RANGE[id]&&(v.type==='age'||v.type==='bmi')?{type:'number',...NUM_RANGE[id]}:{type:'choice',options:[{value:'yes',label:'Sí'},{value:'no',label:'No'}]}},
+  get:id=>{const v=variableById(id);if(v.type==='age')return form.age??'';if(v.type==='bmi')return form.bmi??'';const val=form.values?.[id];return val&&val!=='pending'?val:''},
+  set:(id,value)=>{const v=variableById(id);return v.type==='age'?setClinicalVariable(id,'adult',value):v.type==='bmi'?setClinicalVariable(id,'set',value):setClinicalVariable(id,value)},
+  clear:id=>{const v=variableById(id);if(v.type==='age'){form.age='';$('#age').value=''}else if(v.type==='bmi'){form.bmi='';$('#bmi').value=''}const vals={...form.values};delete vals[id];form.values=vals;const c=document.querySelector(`[data-var="${CSS.escape(id)}"]`);if(c)c.value='pending';markOutdated();update()},
+  confirmed:()=>Object.fromEntries(Object.entries(form.values||{}).filter(([,v])=>v&&v!=='pending')),
+  onProvenance:(id,rec)=>{const prov={...form.provenance};if(rec)prov[id]={...rec,at:new Date().toISOString()};else delete prov[id];form.provenance=prov},
+  onText:text=>{suggestedPathologies=detectPathologies(text);renderPathologies()}
+});
 $('#continueAssisted').onclick=()=>goToStage(2);
 
 function persist(message){form=saveCase(form);dirty=false;clearDraft();renderSaved();toast(message)}
@@ -240,7 +197,7 @@ function finish(allowProvisional){
   form=finalizeCase(form,pending.length?'provisional':'completed');
   persist('Estratificación finalizada y guardada en este navegador.');update();goToStage(5);
 }
-function resetAssistant(){review=null;$('#assistantPanel').hidden=true;$('#extractSummary').hidden=true;$('#extractResults').innerHTML='';$('#continueAssisted').hidden=true;$('#clinicalText').value='';$('#copyStatus').textContent='';$('#pendingDialog').hidden=true}
+function resetAssistant(){extractorPanel.reset();suggestedPathologies=[];renderPathologies();$('#assistantPanel').hidden=true;$('#copyStatus').textContent='';$('#pendingDialog').hidden=true}
 function clearValidation(){['hospital','pharmacist'].forEach(id=>$('#'+id).removeAttribute('aria-invalid'));$('#validation').textContent=''}
 function showFieldError(id,msg){$('#'+id).setAttribute('aria-invalid','true');$('#validation').textContent=msg;$('#'+id).focus()}
 function announce(msg){$('#live').textContent=msg}

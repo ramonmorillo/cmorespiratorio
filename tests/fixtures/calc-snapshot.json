@@ -1,0 +1,282 @@
+{
+ "A": {
+  "total": 37,
+  "pending": 8,
+  "max": 59,
+  "priority": "P1",
+  "maxPriority": "P1"
+ },
+ "B": {
+  "total": 2,
+  "pending": 5,
+  "max": 15,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "C": {
+  "total": 13,
+  "pending": 14,
+  "max": 49,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D": {
+  "total": 1,
+  "pending": 21,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E": {
+  "total": 0,
+  "pending": 17,
+  "max": 44,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "F": {
+  "total": 1,
+  "pending": 20,
+  "max": 56,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "G": {
+  "total": 0,
+  "pending": 16,
+  "max": 43,
+  "priority": "P1",
+  "maxPriority": "P1"
+ },
+ "H": {
+  "total": 9,
+  "pending": 18,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "I": {
+  "total": 22,
+  "pending": 13,
+  "max": 56,
+  "priority": "P2",
+  "maxPriority": "P1"
+ },
+ "J": {
+  "total": 3,
+  "pending": 19,
+  "max": 56,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D01": {
+  "total": 3,
+  "pending": 20,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D02": {
+  "total": 0,
+  "pending": 20,
+  "max": 53,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D03": {
+  "total": 0,
+  "pending": 20,
+  "max": 55,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D04": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D05": {
+  "total": 6,
+  "pending": 19,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D06": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D07": {
+  "total": 12,
+  "pending": 16,
+  "max": 56,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D08": {
+  "total": 3,
+  "pending": 20,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D09": {
+  "total": 3,
+  "pending": 19,
+  "max": 56,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D10": {
+  "total": 5,
+  "pending": 20,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D11": {
+  "total": 2,
+  "pending": 21,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "D12": {
+  "total": 1,
+  "pending": 19,
+  "max": 53,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E01": {
+  "total": 17,
+  "pending": 10,
+  "max": 42,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E02": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E03": {
+  "total": 0,
+  "pending": 20,
+  "max": 56,
+  "priority": "P1",
+  "maxPriority": "P1"
+ },
+ "E04": {
+  "total": 0,
+  "pending": 20,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E05": {
+  "total": 0,
+  "pending": 19,
+  "max": 50,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E06": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E07": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E08": {
+  "total": 2,
+  "pending": 19,
+  "max": 54,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E09": {
+  "total": 3,
+  "pending": 20,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E10": {
+  "total": 4,
+  "pending": 20,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E11": {
+  "total": 6,
+  "pending": 20,
+  "max": 59,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E12": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E13": {
+  "total": 3,
+  "pending": 20,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E14": {
+  "total": 1,
+  "pending": 20,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E15": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E16": {
+  "total": 17,
+  "pending": 14,
+  "max": 52,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E17": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ },
+ "E18": {
+  "total": 0,
+  "pending": 21,
+  "max": 57,
+  "priority": "P3",
+  "maxPriority": "P1"
+ }
+}

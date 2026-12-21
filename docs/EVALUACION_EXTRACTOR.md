@@ -114,3 +114,9 @@ Falso negativo residual (caso H): «artrosis» y «temblor esencial» tratados f
 - Validación con un corpus independiente de informes reales seudonimizados (orientativo: 50–100 informes, doble anotación ciega, concordancia y sensibilidad/VPP por variable).
 - Verificación farmacéutica de los catálogos (anexo SEFH p. 68 y lista ISMP vigente).
 - Decisión clínica sobre las propuestas P-1 a P-10 del informe de auditoría pre-entrega.
+
+## Interfaz: panel «Extracción asistida de información clínica»
+Integrado con el componente común del DS (`src/cmo-ds/cmo-extractor-panel.js` + `.css`, clases `.cmo-xp*`, sin `!important`) sobre el adaptador de esta herramienta. Sustituye la tabla de revisión anterior; conserva la sugerencia de patologías respiratorias y el contexto de patologías del caso para el extractor. Cambio de comportamiento: «naïve a terapia hospitalaria» inferido de la patología queda en revisión (derivada; nunca firme), antes se proponía como explícita.
+- Confirmar / corregir / rechazar / deshacer / limpiar; icono + texto de estado (✔ ⚠ ✖ ○, sin porcentajes); evidencia con la expresión localizada; «Pregunta sugerida» por variable no firme; entrevista farmacéutica sugerida (reglas locales); análisis de incertidumbre con el algoritmo ORIGINAL (si no es fiable, lo dice).
+- Nunca sobrescribe un dato manual sin confirmación explícita; la confirmación en bloque solo incorpora propuestas explícitas ya revisadas; manuales y derivadas nunca son confirmables en bloque.
+- El texto pegado se borra al analizar y no se guarda; el contenido dinámico se escapa. **[PENDIENTE]** evaluación de usabilidad con farmacéuticos.

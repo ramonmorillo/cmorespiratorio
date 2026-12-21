@@ -8,6 +8,7 @@
   <link rel="icon" href="src/cmo-ds/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#14203a">
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="src/cmo-ds/cmo-extractor-panel.css">
   <script type="application/json" id="cmo-app-meta">
   {
     "schema": "cmo-app-meta/1",
@@ -25,7 +26,7 @@
     "model": "Basado en el modelo CMO: Capacidad, Motivación y Oportunidad. Las adaptaciones del modelo CMO son propiedad de la Sociedad Española de Farmacia Hospitalaria (SEFH).",
     "website": "https://ramonmorillo.es",
     "copyright": null,
-    "designSystem": "0.3.0"
+    "designSystem": "0.4.0"
   }
   </script>
   <script type="module" src="src/cmo-ds/cmo-author-signature.js"></script>
@@ -64,11 +65,8 @@
       </div>
       <aside id="assistantPanel" class="panel assistant-panel" hidden>
         <h3>Análisis asistido</h3>
-        <p class="notice">Pegue únicamente texto previamente seudonimizado. La herramienta ayuda a cumplimentar: no decide ni valida datos clínicos. Ninguna propuesta se incorpora sin su confirmación; la ausencia de información nunca se interpreta como «No».</p>
-        <label for="clinicalText">Texto clínico seudonimizado</label><textarea id="clinicalText" placeholder="Pegue aquí el texto clínico sin nombres, NHC, DNI, fechas completas, dirección ni teléfono"></textarea>
-        <button type="button" id="extract">Analizar localmente</button>
-        <div id="extractSummary" class="extract-summary" hidden></div><div id="extractResults"></div>
-        <div class="stage-actions"><button type="button" id="continueAssisted" class="primary" hidden>Continuar a historia clínica</button></div>
+        <div id="pathologySuggestion" hidden></div><div id="extractorPanel"></div>
+        <div class="stage-actions"><button type="button" id="continueAssisted" class="primary">Continuar a historia clínica</button></div>
       </aside>
     </section>
 

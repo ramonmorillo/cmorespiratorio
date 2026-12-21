@@ -218,24 +218,24 @@ test('análisis asistido: tabla de 22 variables, confirmación conjunta solo de 
   const {context, page, errors, external} = await open();
   await identity(page, 'RESP-ASIST-001');
   await page.click('#startAssisted');
-  await page.fill('#clinicalText', 'Varón de 70 años con EPOC. IMC: 31,5. Exfumador. Posible oxigenoterapia. Mala adherencia al tratamiento inhalado (TAI 38). Buena adherencia según el paciente. Antecedentes familiares de depresión.');
-  await page.click('#extract');
-  assert.equal(await page.inputValue('#clinicalText'), '', 'el texto pegado se elimina');
-  assert.equal(await page.locator('.review-row').count(), 22, 'las 22 variables, agrupadas por dimensión');
-  assert.equal(await page.locator('.review-table caption').count(), 5);
-  assert.match(await page.textContent('#extractSummary'), /no la exactitud clínica/);
-  const status = id => page.locator(`[data-row="${id}"] .status-badge`).textContent();
+  await page.fill('.cmo-xp__text', 'Varón de 70 años con EPOC. IMC: 31,5. Exfumador. Posible oxigenoterapia. Mala adherencia al tratamiento inhalado (TAI 38). Buena adherencia según el paciente. Antecedentes familiares de depresión.');
+  await page.click('[data-xp="analyze"]');
+  assert.equal(await page.inputValue('.cmo-xp__text'), '', 'el texto pegado se elimina');
+  assert.equal(await page.locator('.cmo-xp__row').count(), 22, 'las 22 variables, agrupadas por dimensión');
+  assert.equal(await page.locator('.cmo-xp__table caption').count(), 5);
+  assert.match(await page.textContent('.cmo-xp__summary'), /no la exactitud clínica/);
+  const status = id => page.locator(`[data-xp-row="${id}"] .cmo-xp__badge`).textContent();
   assert.match(await status('severityOxygen'), /Requiere revisión/);
   assert.match(await status('nonAdherence'), /Contradictorio/);
   assert.match(await status('mentalDisorder'), /familiar/);
   assert.match(await status('socioeconomic'), /Sin información/);
-  assert.equal(await page.inputValue('[data-review-value="severityOxygen"]'), '', 'las dudosas no se preseleccionan');
+  assert.equal(await page.inputValue('[data-xp-value="severityOxygen"]'), '', 'las dudosas no se preseleccionan');
   // La confirmación conjunta exige una acción explícita.
-  assert.equal(await page.isDisabled('#bulkConfirm'), true);
-  await page.check('#bulkReviewed');
-  assert.match(await page.textContent('#bulkConfirm'), /Confirmar 4 propuestas/); // edad, IMC, tabaquismo (No) y naïve (regla EPOC)
-  await page.click('#bulkConfirm');
-  assert.match(await page.textContent('#extractSummary'), /Confirmadas 4/);
+  assert.equal(await page.isDisabled('[data-xp="bulk"]'), true);
+  await page.check('[data-xp="bulkbox"]');
+  assert.match(await page.textContent('[data-xp="bulk"]'), /Confirmar 3 propuestas/); // edad, IMC y tabaquismo (No); «naïve» (inferida de la patología) queda en revisión: derivada, nunca firme
+  await page.click('[data-xp="bulk"]');
+  assert.match(await page.textContent('.cmo-xp__summary'), /Confirmadas 3/);
   await page.click('#continueAssisted');
   assert.equal(await page.inputValue('#age'), '70');
   assert.equal(await page.inputValue('#bmi'), '31.5');
@@ -261,22 +261,22 @@ test('análisis asistido: no sobrescribe respuestas profesionales; descartar no 
   await page.selectOption('[data-var="activeSmoking"]', 'yes'); // respuesta profesional previa
   await page.click('[data-go="1"]');
   await page.click('#startAssisted');
-  await page.fill('#clinicalText', 'Mujer de 55 años con asma grave. Exfumadora. Oxigenoterapia domiciliaria. Calidad de vida muy afectada.');
-  await page.click('#extract');
-  assert.match(await page.textContent('[data-row="activeSmoking"]'), /En formulario: Sí/);
-  await page.click('[data-review-reject="qualityOfLife"]'); // descartada antes de la confirmación conjunta
-  await page.check('#bulkReviewed');
-  await page.click('#bulkConfirm');
+  await page.fill('.cmo-xp__text', 'Mujer de 55 años con asma grave. Exfumadora. Oxigenoterapia domiciliaria. Calidad de vida muy afectada.');
+  await page.click('[data-xp="analyze"]');
+  assert.match(await page.textContent('[data-xp-row="activeSmoking"]'), /En formulario: Sí/);
+  await page.click('[data-xp-reject="qualityOfLife"]'); // descartada antes de la confirmación conjunta
+  await page.check('[data-xp="bulkbox"]');
+  await page.click('[data-xp="bulk"]');
   assert.equal(await page.inputValue('[data-var="activeSmoking"]'), 'yes', 'la confirmación conjunta no sobrescribe respuestas previas');
   assert.equal(await page.inputValue('[data-var="qualityOfLife"]'), 'pending', 'la propuesta descartada no se incorpora');
   assert.equal(await page.inputValue('[data-var="severityOxygen"]'), 'yes', 'propuesta explícita confirmada en bloque');
   // Edición individual: el profesional cambia la propuesta y confirma.
-  await page.selectOption('[data-review-value="occupationalExposure"]', 'no');
-  await page.click('[data-review-accept="occupationalExposure"]');
+  await page.selectOption('[data-xp-value="occupationalExposure"]', 'no');
+  await page.click('[data-xp-accept="occupationalExposure"]');
   assert.equal(await page.inputValue('[data-var="occupationalExposure"]'), 'no');
-  assert.match(await page.textContent('[data-row="occupationalExposure"]'), /Confirmada \(modificada\)/);
+  assert.match(await page.textContent('[data-xp-row="occupationalExposure"]'), /Confirmada \(corregida\)/);
   // Descartar una propuesta no confirmada no modifica el formulario.
-  await page.click('[data-review-reject="pregnancyPuerperium"]');
+  await page.click('[data-xp-reject="pregnancyPuerperium"]');
   assert.equal(await page.inputValue('[data-var="pregnancyPuerperium"]'), 'pending');
   // Trazabilidad en el informe tras finalizar como provisional.
   await page.click('[data-go="4"]');
