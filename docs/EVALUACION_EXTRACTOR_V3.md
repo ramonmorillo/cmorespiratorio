@@ -34,7 +34,7 @@ Definiciones: sensibilidad = variables con información en la referencia en las 
 5. **Techo de la medida:** sensibilidad/VPP ≈100 % en conjuntos pequeños y redactados por el mismo equipo indican que no se han roto casos conocidos, no que el rendimiento real sea ese.
 
 ## Regresión de la clasificación
-`tests/fixtures/calc-snapshot.json` guarda total, pendientes, cota máxima y prioridad (original) de las 40 referencias; `tests/extractor-v3.test.js` verifica que `calculate()` devuelve exactamente lo mismo, y `tests/audit.test.js` mantiene los hashes de `src/clinical.js` y `src/extractor.js`. Ningún peso, punto de corte, regla de clasificación ni criterio de prioridad automática se ha modificado.
+`tests/fixtures/calc-snapshot.json` guarda total, pendientes, cota máxima y prioridad (original) de las 40 referencias; `tests/extractor-v3.test.js` verifica que `calculate()` devuelve exactamente lo mismo, y `tests/assessment.test.js` mantiene los hashes de `src/clinical.js` y `src/extractor.js`. Ningún peso, punto de corte, regla de clasificación ni criterio de prioridad automática se ha modificado.
 
 ## Pendiente
 - Integración del panel de revisión (confirmar/corregir/rechazar/localizar/deshacer, contadores, entrevista, incertidumbre) con v3 en `src/app.js`: **no realizada en esta rama**; el panel actual sigue usando v2.0.0 (`analyzeTextV3()` ofrece una vista compatible para conmutarlo).
