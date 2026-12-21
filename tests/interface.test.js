@@ -20,10 +20,13 @@ test('las dos entradas convergen en la misma etapa de historia clínica',()=>{
 });
 
 test('el análisis requiere confirmación o descarte profesional',()=>{
-  assert.match(html,/La herramienta ayuda a cumplimentar: no decide ni valida datos clínicos/);
-  assert.match(app,/data-review-accept/);
-  assert.match(app,/Confirmar propuestas explícitas revisadas/);
-  assert.match(app,/Descartar/);
+  assert.match(html,/id="extractorPanel"/);
+  assert.match(app,/mountExtractorPanel\(/);
+  const panel=fs.readFileSync(new URL('../src/cmo-ds/cmo-extractor-panel.js',import.meta.url),'utf8');
+  assert.match(panel,/no decide ni valida datos clínicos/);
+  assert.match(panel,/data-xp-accept/);
+  assert.match(panel,/Confirmar propuestas explícitas revisadas/);
+  assert.match(panel,/Rechazar/);
 });
 
 test('faldón: fuente MAPEX-SEFH, versión vigente y aviso legal',async()=>{
